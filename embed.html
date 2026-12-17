@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KizamiaPlayer Embed</title>
+  <link rel="stylesheet" href="player.css">
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; background: #000; overflow: hidden; }
+    #mount { width: 100%; height: 100%; }
+    .kp { width: 100%; height: 100%; border-radius: 0; aspect-ratio: auto; }
+    .kp-stage { position: absolute; inset: 0; }
+  </style>
+</head>
+<body>
+  <div id="mount"></div>
+  <script src="player.js"></script>
+  <script>
+    (function () {
+      const p = new URLSearchParams(location.search);
+      const player = new KizamiaPlayer('#mount', {
+        src: p.get('src') || '',
+        type: p.get('type') || 'auto',
+        autoplay: p.get('autoplay') === '1' || p.get('autoplay') === 'true',
+        muted: p.get('muted') === '1' || p.get('muted') === 'true',
+        theme: p.get('theme') || 'auto',
+        accent: p.get('accent') || null,
+        poster: p.get('poster') || '',
+        title: p.get('title') || '',
+        subtitle: p.get('subtitle') || '',
+        contentType: p.get('content-type') || 'auto',
+        loop: p.get('loop') === '1',
+        controls: p.get('controls') !== '0',
+        keyboard: false,
+      });
+
+      const seriesParam = p.get('series');
+      if (seriesParam) {
+        fetch(seriesParam).then(r => r.json()).then(json => {
+          const season = p.get('season');
+          const episode = p.get('episode');
+          player.setSeries(json, false);
+          if (season && episode) {
+            player.setEpisode(Number(season), Number(episode));
+          }
+          if (p.get('autoplay') === '1' || p.get('autoplay') === 'true') {
+            player.play().catch(() => {});
+          }
+        }).catch(() => {});
+      }
+
+      const post = (msg) => { if (parent !== window) parent.postMessage(msg, '*'); };
+
+      const events = [
+        'ready','play','pause','playing','ended','timeupdate','loadedmetadata',
+        'volumechange','ratechange','qualitychange','subtitlechange','error',
+        'enterfullscreen','exitfullscreen','theaterchange','pipchange',
+        'serieschange','seasonchange','episodechange'
+      ];
+      events.forEach(ev => {
+        player.on(ev, (payload) => post({ type: 'kp:event', event: ev, payload: payload || null }));
+      });
+
+      window.addEventListener('message', (e) => {
+        const m = e.data;
+        if (!m || m.type !== 'kp:command') return;
+        const { action, payload } = m;
+        try {
+          if (action === 'play') player.play();
+          else if (action === 'pause') player.pause();
+          else if (action === 'togglePlay') player.togglePlay();
+          else if (action === 'mute') player.mute();
+          else if (action === 'unmute') player.unmute();
+          else if (action === 'setVolume') player.setVolume(payload);
+          else if (action === 'seekTo') player.seekTo(payload);
+          else if (action === 'seekBy') player.seekBy(payload);
+          else if (action === 'setRate') player.setPlaybackRate(payload);
+          else if (action === 'setTheme') player.setTheme(payload);
+          else if (action === 'setAccent') player.setAccent(payload);
+          else if (action === 'setPoster') player.setPoster(payload);
+          else if (action === 'setQuality') player.setQuality(payload);
+          else if (action === 'setSubtitleTrack') player.setSubtitleTrack(payload);
+          else if (action === 'setSource') player.setSource(payload.src, payload.type || 'auto', payload.autoplay !== false);
+          else if (action === 'setSeries') player.setSeries(payload.series, payload.autoplay === true);
+          else if (action === 'setEpisode') player.setEpisode(payload.season, payload.episode);
+          else if (action === 'nextEpisode') player.nextEpisode();
+          else if (action === 'prevEpisode') player.prevEpisode();
+          else if (action === 'toggleFullscreen') player.enterFullscreen();
+          else if (action === 'toggleTheater') player.toggleTheater();
+          else if (action === 'togglePiP') player.togglePiP();
+          else if (action === 'getState') post({ type: 'kp:state', payload: player.getState() });
+          else if (action === 'getEpisodes') post({ type: 'kp:episodes', payload: player.getEpisodes() });
+        } catch (err) {
+          post({ type: 'kp:error', payload: { action, message: String(err) } });
+        }
+      });
+
+      post({ type: 'kp:ready' });
+    })();
+  </script>
+</body>
+</html>

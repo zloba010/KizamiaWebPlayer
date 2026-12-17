@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KizamiaPlayer — конструктор и демо</title>
+  <link rel="stylesheet" href="player.css">
+  <style>
+    :root { --bg: #f4ebd9; --fg: #2b1c12; --accent: #ff1744; }
+    body {
+      margin: 0; padding: 1.5rem 1rem 3rem; min-height: 100vh;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg); color: var(--fg);
+      display: flex; flex-direction: column; align-items: center; gap: 1.25rem;
+    }
+    h1 { margin: 0; font-size: 1.9rem; letter-spacing: -0.3px; }
+    .sub { opacity: 0.7; margin-top: -0.9rem; }
+    .stage-box { width: 100%; max-width: 980px; }
+    .card {
+      width: 100%; max-width: 980px; background: #fff;
+      border-radius: 20px; padding: 1.3rem 1.4rem;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.08);
+      display: flex; flex-direction: column; gap: 1rem;
+    }
+    .row { display: flex; gap: 0.7rem; flex-wrap: wrap; }
+    .row > * { flex: 1; min-width: 170px; }
+    label { display: block; font-size: 0.75rem; letter-spacing: 0.4px;
+      text-transform: uppercase; opacity: 0.65; margin-bottom: 0.3rem; }
+    input[type="text"], input[type="url"], select {
+      width: 100%; padding: 0.7rem 0.85rem; border-radius: 10px;
+      border: 1px solid rgba(43,28,18,0.18); background: #fff;
+      color: var(--fg); font-size: 0.9rem; font-family: inherit; outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    textarea {
+      width: 100%; min-height: 130px; padding: 0.85rem;
+      border-radius: 12px; border: 1px solid rgba(43,28,18,0.18);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem; background: #faf7f2; color: var(--fg); resize: vertical;
+    }
+    button {
+      padding: 0.8rem 1rem; border-radius: 12px; border: none;
+      background: var(--fg); color: var(--bg); font-weight: 600; cursor: pointer;
+      font-family: inherit; font-size: 0.9rem;
+      transition: background 0.15s, transform 0.15s;
+    }
+    button:hover { background: var(--accent); color: #fff; transform: translateY(-1px); }
+    button.ghost { background: #fff; color: var(--fg); border: 1px solid rgba(43,28,18,0.2); }
+    button.ghost:hover { background: var(--fg); color: var(--bg); }
+    .tabs { display: flex; gap: 0.5rem; }
+    .tabs button { flex: 1; background: transparent; color: var(--fg); border: 1px solid rgba(43,28,18,0.2); }
+    .tabs button.active { background: var(--fg); color: var(--bg); border-color: transparent; }
+    .hint { font-size: 0.78rem; opacity: 0.65; line-height: 1.4; }
+    .status { min-height: 1.1rem; font-size: 0.85rem; }
+    .status.err { color: #c0392b; }
+    code { background: rgba(43,28,18,0.08); padding: 0.1rem 0.35rem; border-radius: 4px; }
+    .hidden { display: none !important; }
+    .presets { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .presets button { padding: 0.45rem 0.8rem; font-size: 0.8rem; border-radius: 999px;
+      background: #fff; color: var(--fg); border: 1px solid rgba(43,28,18,0.2); }
+    .presets button:hover { background: var(--fg); color: var(--bg); }
+  </style>
+</head>
+<body>
+  <h1>KizamiaPlayer</h1>
+  <p class="sub">«Kizamia Stage» — плеер для VOD, live и сериалов</p>
+
+  <div class="stage-box">
+    <div id="player"></div>
+  </div>
+
+  <div class="card">
+    <div class="presets">
+      <button type="button" data-preset="hls">HLS-поток</button>
+      <button type="button" data-preset="mp4">MP4 видео</button>
+      <button type="button" data-preset="series">Сериал</button>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="srcInput">Ссылка на видео или поток</label>
+        <input type="url" id="srcInput" value="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8">
+      </div>
+      <div>
+        <label for="typeSelect">Тип</label>
+        <select id="typeSelect">
+          <option value="auto">Авто</option>
+          <option value="hls" selected>HLS</option>
+          <option value="mp4">MP4 / WebM</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="themeSelect">Тема</label>
+        <select id="themeSelect">
+          <option value="auto">Авто</option>
+          <option value="cinema" selected>Кино</option>
+          <option value="dark">Тёмная</option>
+          <option value="glass">Стекло</option>
+          <option value="light">Светлая</option>
+        </select>
+      </div>
+      <div>
+        <label for="accentInput">Акцент</label>
+        <input type="text" id="accentInput" value="#ff1744">
+      </div>
+      <div>
+        <label for="posterInput">Постер (URL)</label>
+        <input type="url" id="posterInput" placeholder="https://.../poster.jpg">
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="baseInput">Базовый URL плеера (для внешних сайтов)</label>
+        <input type="url" id="baseInput">
+      </div>
+    </div>
+
+    <div class="row">
+      <div style="display:flex; align-items:flex-end; gap:0.6rem;">
+        <button type="button" id="loadBtn">Загрузить в плеер</button>
+        <button type="button" id="shortcutsBtn" class="ghost">Шпаргалка клавиш</button>
+      </div>
+    </div>
+    <div class="status" id="status"></div>
+
+    <div class="tabs">
+      <button type="button" class="active" data-tab="iframe">iframe-код</button>
+      <button type="button" data-tab="js">JS SDK</button>
+      <button type="button" data-tab="wc">Web Component</button>
+    </div>
+
+    <div id="tabIframe">
+      <label>Вставьте на свой сайт</label>
+      <textarea id="iframeCode" readonly></textarea>
+      <p class="hint">Внешнее управление — через <code>iframe.contentWindow.postMessage</code>. Для сериалов можно передать <code>series</code> (URL на JSON).</p>
+    </div>
+    <div id="tabJs" class="hidden">
+      <label>Подключение через JS SDK</label>
+      <textarea id="jsCode" readonly></textarea>
+    </div>
+    <div id="tabWc" class="hidden">
+      <label>Web Component</label>
+      <textarea id="wcCode" readonly></textarea>
+      <p class="hint">Стили изолированы в Shadow DOM — не конфликтуют с вашим сайтом.</p>
+    </div>
+  </div>
+
+  <script src="player.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    const srcInput = $('srcInput'), typeSelect = $('typeSelect'), themeSelect = $('themeSelect'),
+      accentInput = $('accentInput'), posterInput = $('posterInput'),
+      baseInput = $('baseInput'),
+      statusEl = $('status'), iframeCode = $('iframeCode'), jsCode = $('jsCode'), wcCode = $('wcCode');
+
+    const defaultBase = location.protocol === 'file:'
+      ? 'https://zloba010.github.io/KizamiaPlayer/'
+      : location.origin + location.pathname.replace(/[^/]*$/, '');
+    baseInput.value = defaultBase;
+
+    const DEMO_SERIES = {
+      seasons: [
+        {
+          number: 1,
+          title: 'Сезон 1',
+          episodes: [
+            { episode: 1, title: 'Серия 1', src: 'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4', type: 'mp4' },
+            { episode: 2, title: 'Серия 2', src: 'https://test-videos.co.uk/vids/sintel/mp4/h264/720/Sintel_720_10s_1MB.mp4', type: 'mp4' },
+          ],
+        },
+        {
+          number: 2,
+          title: 'Сезон 2',
+          episodes: [
+            { episode: 1, title: 'Серия 1', src: 'https://test-videos.co.uk/vids/jellyfish/mp4/h264/720/Jellyfish_720_10s_1MB.mp4', type: 'mp4' },
+            { episode: 2, title: 'Серия 2', src: 'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4', type: 'mp4' },
+          ],
+        },
+      ],
+    };
+
+    let currentSeries = null;
+
+    const player = new KizamiaPlayer('#player', {
+      src: srcInput.value.trim(),
+      type: typeSelect.value,
+      theme: themeSelect.value,
+      accent: accentInput.value.trim(),
+      autoplay: false,
+    });
+
+    function getBase() {
+      const v = baseInput.value.trim();
+      if (!v) return defaultBase;
+      return v.endsWith('/') ? v : v + '/';
+    }
+
+    function seriesToDataUrl(series) {
+      return 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(series));
+    }
+
+    function buildIframe() {
+      const base = getBase();
+      const p = new URLSearchParams();
+      if (currentSeries) {
+        p.set('series', seriesToDataUrl(currentSeries));
+      } else {
+        if (srcInput.value.trim()) p.set('src', srcInput.value.trim());
+        if (typeSelect.value !== 'auto') p.set('type', typeSelect.value);
+      }
+      if (themeSelect.value !== 'auto') p.set('theme', themeSelect.value);
+      if (accentInput.value.trim()) p.set('accent', accentInput.value.trim());
+      if (posterInput.value.trim()) p.set('poster', posterInput.value.trim());
+      const url = base + 'embed.html' + (p.toString() ? '?' + p.toString() : '');
+      return `<iframe src="${url}" width="640" height="360" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen style="max-width:100%;border-radius:16px;border:0"></iframe>`;
+    }
+
+    function buildJs() {
+      const base = getBase();
+      const o = {
+        src: currentSeries ? '' : (srcInput.value.trim() || ''),
+        type: typeSelect.value,
+        theme: themeSelect.value,
+      };
+      if (accentInput.value.trim()) o.accent = accentInput.value.trim();
+      if (posterInput.value.trim()) o.poster = posterInput.value.trim();
+      if (currentSeries) o.series = currentSeries;
+      return `<link rel="stylesheet" href="${base}player.css">
+<div id="my-player" style="max-width:640px;"></div>
+<script src="${base}player.js"><\/script>
+<script>
+  const player = new KizamiaPlayer('#my-player', ${JSON.stringify(o, null, 2)});
+  player.on('play', () => console.log('play'));
+  player.on('ended', () => console.log('ended'));
+  player.on('episodechange', (ep) => console.log('episode', ep));
+<\/script>`;
+    }
+
+    function buildWc() {
+      const base = getBase();
+      const attrs = [];
+      if (currentSeries) {
+        attrs.push(`series-url="${seriesToDataUrl(currentSeries)}"`);
+      } else {
+        if (srcInput.value.trim()) attrs.push(`src="${srcInput.value.trim()}"`);
+        if (typeSelect.value !== 'auto') attrs.push(`type="${typeSelect.value}"`);
+      }
+      attrs.push(`theme="${themeSelect.value}"`);
+      if (accentInput.value.trim()) attrs.push(`accent="${accentInput.value.trim()}"`);
+      if (posterInput.value.trim()) attrs.push(`poster="${posterInput.value.trim()}"`);
+      return `<script src="${base}player.js"><\/script>
+<kizamia-player ${attrs.join(' ')} style="width:100%;aspect-ratio:16/9;display:block"></kizamia-player>`;
+    }
+
+    function updateCodes() {
+      iframeCode.value = buildIframe();
+      jsCode.value = buildJs();
+      wcCode.value = buildWc();
+    }
+
+    function applyStyle() {
+      player.setTheme(themeSelect.value);
+      if (accentInput.value.trim()) player.setAccent(accentInput.value.trim());
+      if (posterInput.value.trim()) player.setPoster(posterInput.value.trim());
+      else if (!currentSeries) player.setPoster('');
+    }
+
+    function applyContent() {
+      if (currentSeries) {
+        player.setSeries(currentSeries, true);
+        statusEl.textContent = 'Загружен сериал';
+        statusEl.className = 'status';
+        return;
+      }
+      const src = srcInput.value.trim();
+      if (!src) {
+        statusEl.textContent = 'Укажите ссылку.';
+        statusEl.className = 'status err';
+        return;
+      }
+      statusEl.textContent = 'Загрузка...';
+      statusEl.className = 'status';
+      player.setSeries(null);
+      player.setSource(src, typeSelect.value, true);
+    }
+
+    $('loadBtn').addEventListener('click', () => {
+      applyContent();
+      applyStyle();
+      updateCodes();
+    });
+
+    [srcInput, typeSelect].forEach(el => {
+      el.addEventListener('change', () => {
+        currentSeries = null;
+        applyContent();
+        applyStyle();
+        updateCodes();
+      });
+    });
+
+    [themeSelect, accentInput, posterInput, baseInput].forEach(el => {
+      el.addEventListener('change', () => {
+        applyStyle();
+        updateCodes();
+      });
+    });
+
+    document.querySelectorAll('.tabs button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const t = btn.dataset.tab;
+        ['iframe', 'js', 'wc'].forEach(k => {
+          const panel = document.getElementById('tab' + k.charAt(0).toUpperCase() + k.slice(1));
+          if (panel) panel.classList.toggle('hidden', k !== t);
+        });
+      });
+    });
+
+    document.querySelectorAll('.presets button').forEach(b => {
+      b.addEventListener('click', () => {
+        const preset = b.dataset.preset;
+        if (preset === 'hls') {
+          currentSeries = null;
+          srcInput.value = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
+          typeSelect.value = 'hls';
+          themeSelect.value = 'cinema';
+        } else if (preset === 'mp4') {
+          currentSeries = null;
+          srcInput.value = 'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4';
+          typeSelect.value = 'mp4';
+          themeSelect.value = 'light';
+        } else if (preset === 'series') {
+          currentSeries = DEMO_SERIES;
+          srcInput.value = DEMO_SERIES.seasons[0].episodes[0].src;
+          typeSelect.value = 'mp4';
+          themeSelect.value = 'cinema';
+        }
+        applyContent();
+        applyStyle();
+        updateCodes();
+      });
+    });
+
+    $('shortcutsBtn').addEventListener('click', () => player.showShortcuts());
+
+    player.on('error', (e) => {
+      statusEl.textContent = 'Ошибка: ' + (e && e.message || 'неизвестно');
+      statusEl.className = 'status err';
+    });
+    player.on('playing', () => {
+      statusEl.textContent = 'Воспроизведение';
+      statusEl.className = 'status';
+    });
+
+    updateCodes();
+  </script>
+</body>
+</html>
